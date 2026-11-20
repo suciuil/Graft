@@ -17,6 +17,10 @@
  *                   server for it.
  *   - JetBrains   — Copilot's agent-session store (`jetbrains-session.ts`),
  *                   reached the same way from an IDE terminal.
+ *   - Copilot CLI — its session event log (`copilot-cli-session.ts`), written
+ *                   by the standalone `copilot` CLI and by VS Code chats run
+ *                   through the Copilot CLI agent host (read by the `vscode`
+ *                   source there).
  *
  * A registry rather than two call sites because the two surfaces that need it
  * are different (MCP dispatch, CLI `noteQuery`) while the question is identical,
@@ -40,6 +44,8 @@
 import { kiloSessionModel } from './kilo-session.js';
 import { inVsCodeTerminal, vscodeSessionModel } from './vscode-session.js';
 import { inJetBrainsTerminal, jetbrainsSessionModel } from './jetbrains-session.js';
+import { copilotCliSessionModel } from './copilot-cli-session.js';
+import { callingAgent } from './auto.js';
 
 export interface HostModelSource {
   /** Which host this reads. Diagnostic only — never shown in a price. */
@@ -110,6 +116,13 @@ export const HOST_MODEL_SOURCES: HostModelSource[] = [
     id: 'jetbrains',
     applies: (env) => inJetBrainsTerminal(env),
     read: (repo, opts) => jetbrainsSessionModel(repo, opts),
+  },
+  {
+    // The Copilot CLI outside VS Code (inside it, the `vscode` reader already
+    // consults the same session store, comparing it with the chat panel's).
+    id: 'copilot-cli',
+    applies: (env) => !inVsCodeTerminal(env) && callingAgent(env) === 'copilot',
+    read: (repo, opts) => copilotCliSessionModel(repo, opts),
   },
 ];
 

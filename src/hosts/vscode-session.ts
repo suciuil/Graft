@@ -69,6 +69,7 @@ import { homedir, platform } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAX_SESSION_AGE_MS, dirKeys } from './kilo-session.js';
+import { copilotCliHit } from './copilot-cli-session.js';
 
 /** VS Code's user-data directory per platform, for each flavour in the field. */
 const FLAVOURS = ['Code', 'Code - Insiders'] as const;
@@ -601,7 +602,12 @@ export function vscodeSessionModel(
       // Fall through to the session files.
     }
   }
-  if (logged) return logged.model;
+  // A chat run through the Copilot CLI agent host (VS Code 1.146+) writes
+  // neither Copilot's `ccreq` lines nor a chat session file: its transcript is
+  // the Copilot CLI's own session log (see `copilot-cli-session.ts`). When both
+  // kinds of chat are live on this repo, the one written last is the caller.
+  const cli = copilotCliHit(repo, { home, env, now, maxAgeMs: maxAge });
+  if (logged) return newer(logged, cli).model;
 
   for (const userDir of userDirs) {
     const storage = join(userDir, 'workspaceStorage');
@@ -655,7 +661,7 @@ export function vscodeSessionModel(
       // Unreadable (being written, or locked) — try the next.
     }
   }
-  if (named.length === 0) return null;
+  if (named.length === 0) return cli?.model ?? null;
 
   // Several chats open on one workspace, running different models, is the case
   // that makes "newest wins" a guess rather than an observation — see the same
@@ -663,9 +669,22 @@ export function vscodeSessionModel(
   // session written within the current turn can be the caller; if that does not
   // single one out, no price is better than the wrong one.
   const newest = named[0];
-  if (named.every((s) => s.model.toLowerCase() === newest.model.toLowerCase())) return newest.model;
-  const active = named.filter((s) => now - s.mtime <= ACTIVE_TURN_MS);
-  return active.length === 1 ? active[0].model : null;
+  let chat: { model: string; at: number } | null;
+  if (named.every((s) => s.model.toLowerCase() === newest.model.toLowerCase())) {
+    chat = { model: newest.model, at: newest.mtime };
+  } else {
+    const active = named.filter((s) => now - s.mtime <= ACTIVE_TURN_MS);
+    chat = active.length === 1 ? { model: active[0].model, at: active[0].mtime } : null;
+  }
+  // Chats that disagree leave the caller open; a CLI session settles it only
+  // when it is the one mid-turn.
+  if (!chat) return cli && now - cli.at <= ACTIVE_TURN_MS ? cli.model : null;
+  return newer(chat, cli).model;
+}
+
+/** The hit written last; `a` when `b` is missing or not newer. */
+function newer<T extends { at: number }>(a: T, b: T | null): T {
+  return b && b.at > a.at ? b : a;
 }
 
 /** Mirrors `kilo-session.ts`: how recently a chat log must have been written to
