@@ -32,6 +32,11 @@
       "date": "2026-11-20",
       "version": "0.28.0.7",
       "commit": "7b595c5abd70bc27a10c9e812383e62a8168ff75"
+    },
+    {
+      "id": "2026-11-26 0.28.0.8",
+      "date": "2026-11-26",
+      "version": "0.28.0.8"
     }
   ],
   "unrecordedThrough": "e45bce15fcf491787ccb6dcd94ade261cbf3a1ac"
