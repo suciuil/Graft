@@ -128,7 +128,9 @@ import {
   readTextScope,
   resolveAutoDeep,
   resolveDeepStaleThreshold,
+  settingsWarnings,
   textExtensionsOf,
+  UnreadableSettingsError,
   type BuildConfig,
 } from "./util/state.js";
 import { isPlainTextPath, plainTextExtensions } from "./util/plain-text.js";
@@ -140,6 +142,7 @@ import {
   autoDeepPaths,
   clearAutoDeepFailure,
   deepNoticeFor,
+  kickAutoDeep,
   readAutoDeepStatus,
 } from "./graph/auto-deep.js";
 import { normalizePathPrefix } from "./util/paths.js";
@@ -1846,6 +1849,7 @@ program
       else patchBuildConfig(dir, { deepStaleThreshold: value });
     }
 
+    for (const w of settingsWarnings(dir)) console.error(w);
     const repoPath = buildConfigPath(dir);
     const globalPath = globalSettingsPath();
     const repoValue = readBuildConfig(dir)?.deepStaleThreshold;
@@ -1888,7 +1892,7 @@ program
 function autoDeepWarning(threshold: number, now: { outdated: number; total: number } | null): string[] {
   const lines = [
     "⚠ auto-deep runs `graft build --deep` by itself, in the background, with no further prompt:",
-    `  every time ${threshold}% or more of the node summaries are out of date (the deep-threshold), a graft query starts one.`,
+    `  every time ${threshold}% or more of the node summaries are out of date (the deep-threshold), a graft query or the end of the AI assistant's turn starts one.`,
     "  Each run is an LLM pass over the changed code, sent to the AI endpoint you configured: it spends AI tokens,",
     "  which costs money on a paid key, and on a big repo or after big changes it can cost a lot.",
     "  A failed run is reported on every query and not retried by itself; `graft auto-deep off` stops future runs.",
@@ -1916,7 +1920,12 @@ program
   .option("-g, --global", "set/reset the default for every repo (~/.graft/settings.json); a repo's own value still wins")
   .option("--reset", "remove the value: a repo's falls back to the global one, the global one to off")
   .option("-y, --yes", "turn it on without the confirmation prompt (the cost warning is still printed)")
-  .action(async (stateArg: string | undefined, dirArg: string | undefined, opts: { reset?: boolean; global?: boolean; yes?: boolean }) => {
+  .option(
+    "--start-if-due",
+    "check in the background whether a run is due and start it if so, then return at once, printing nothing — " +
+      "for AI assistants and hooks at the end of a turn; does nothing while auto-deep is off",
+  )
+  .action(async (stateArg: string | undefined, dirArg: string | undefined, opts: { reset?: boolean; global?: boolean; yes?: boolean; startIfDue?: boolean }) => {
     const states: Record<string, boolean> = { on: true, off: false, true: true, false: false, enable: true, disable: false };
     let state = stateArg;
     // `graft auto-deep <dir>` shows that repo's setting.
@@ -1925,6 +1934,15 @@ program
     }
     const dir = queryRoot(dirArg);
     const globalDir = program.opts<GlobalOpts>().dir;
+    if (opts.startIfDue) {
+      if (state !== undefined || opts.reset || opts.global) {
+        console.error("graft auto-deep: --start-if-due takes no on/off, --reset or --global");
+        process.exit(1);
+      }
+      // Silent by design: it runs after the assistant's reply, unseen.
+      kickAutoDeep(dir, { contextDir: globalDir });
+      return;
+    }
     if (opts.reset && state !== undefined) {
       console.error("graft auto-deep: pass on, off or --reset, not more than one");
       process.exit(1);
@@ -1979,6 +1997,7 @@ program
       if (after && clearAutoDeepFailure(dir, globalDir)) console.log("the failed automatic run was cleared: the next graft query starts a new one when due");
     }
 
+    for (const w of settingsWarnings(dir)) console.error(w);
     const { value: on, source } = resolveAutoDeep(dir);
     const from = { repo: `this repo, ${buildConfigPath(dir)}`, global: `global, ${globalSettingsPath()}`, default: "default" }[source];
     const shown = (v: unknown) => (v === true ? "on" : v === false ? "off" : "not set");
@@ -2543,6 +2562,8 @@ grouped(program.command("staleness"), GROUP.setup)
       : await ensureFreshGraph(dir, { contextDir: globalDir, disabled });
     const note = refreshNote(r);
     if (note) console.error(note);
+    // The threshold below would otherwise fall back to the default without a word.
+    for (const w of settingsWarnings(dir)) console.error(w);
     const report = stalenessReport(dir, { contextDir: globalDir, children: ws?.children, top });
     console.log(opts.json ? JSON.stringify(report, null, 2) : formatStalenessReport(report));
   });
@@ -3915,7 +3936,7 @@ async function runInitCommand(dir: string, opts: InitOptions, progress?: InitPro
     }
     if (autoDeep) {
       console.error(
-        `· auto-deep is on: the next graft query starts \`${cmd("graft build --deep")}\` in the background to write the prose summaries ` +
+        `· auto-deep is on: the next graft query, or the end of the AI assistant's turn, starts \`${cmd("graft build --deep")}\` in the background to write the prose summaries ` +
           `(an LLM pass that costs tokens; \`${cmd("graft auto-deep off")}\` stops it)`,
       );
     }
@@ -4094,8 +4115,15 @@ function wireTarget(
     // repo's own build settings. Only absent keys are added, so re-running init
     // never discards an edited exclude list, and a config written by an older
     // graft still learns the options it predates.
-    const configPath = ensureDefaultBuildConfig(repo);
-    if (configPath) say(`✓ wrote ${configPath}`);
+    // An unreadable settings file is left as it is (replacing it would lose its
+    // settings): said, and the rest of init goes on.
+    try {
+      const configPath = ensureDefaultBuildConfig(repo);
+      if (configPath) say(`✓ wrote ${configPath}`);
+    } catch (e) {
+      if (!(e instanceof UnreadableSettingsError)) throw e;
+      say(`⚠ ${e.path} cannot be read (${e.reason}): left unchanged — fix or delete it, then run \`graft init\` again.`);
+    }
 
     // Converge, don't just add. init writes the selected hosts; without this it
     // never touches the rest, so a repo wired by an older version (or by the same

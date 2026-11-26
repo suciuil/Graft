@@ -86,12 +86,12 @@
 
 <div class="stats">
 <!-- stats:start -->
-  <div class="stat feature"><b>95</b><span>New features</span></div>
-  <div class="stat improvement"><b>104</b><span>Improvements</span></div>
-  <div class="stat fix"><b>50</b><span>Bug fixes</span></div>
+  <div class="stat feature"><b>96</b><span>New features</span></div>
+  <div class="stat improvement"><b>105</b><span>Improvements</span></div>
+  <div class="stat fix"><b>51</b><span>Bug fixes</span></div>
   <div class="stat change"><b>22</b><span>Change requests</span></div>
-  <div class="stat"><b>271</b><span>Items in total</span></div>
-  <div class="stat scope"><b>205</b><span>Graft itself</span></div>
+  <div class="stat"><b>274</b><span>Items in total</span></div>
+  <div class="stat scope"><b>208</b><span>Graft itself</span></div>
   <div class="stat scope"><b>66</b><span>Tree-sitter grammars</span></div>
 <!-- stats:end -->
 </div>
@@ -106,13 +106,13 @@
       <tr class="sub"><td><a data-area="lang" data-scope="graft">of which Graft</a></td><td>25</td><td>5</td><td>3</td><td>1</td><td>34</td></tr>
       <tr class="sub"><td><a data-area="lang" data-scope="tree-sitter">of which Bundled tree-sitter grammars</a></td><td>19</td><td>9</td><td>37</td><td>1</td><td>66</td></tr>
       <tr><td><a data-area="llm">LLM providers &amp; deep build</a></td><td>11</td><td>7</td><td>19</td><td>5</td><td>42</td></tr>
-      <tr><td><a data-area="savings">Savings, pricing &amp; model detection</a></td><td>12</td><td>13</td><td>19</td><td>3</td><td>47</td></tr>
+      <tr><td><a data-area="savings">Savings, pricing &amp; model detection</a></td><td>13</td><td>14</td><td>20</td><td>3</td><td>50</td></tr>
       <tr><td><a data-area="agents">Agent integrations</a></td><td>2</td><td>6</td><td>6</td><td>2</td><td>16</td></tr>
       <tr><td><a data-area="cli">CLI &amp; configuration</a></td><td>18</td><td>8</td><td>12</td><td>1</td><td>39</td></tr>
       <tr><td><a data-area="privacy">Privacy / no-cloud</a></td><td>0</td><td>0</td><td>3</td><td>5</td><td>8</td></tr>
       <tr><td><a data-area="packaging">Packaging, installer, updates &amp; CI</a></td><td>12</td><td>2</td><td>8</td><td>6</td><td>28</td></tr>
-      <tr class="total"><td>Total</td><td>95</td><td>50</td><td>104</td><td>22</td><td>271</td></tr>
-      <tr class="scope"><td><a data-scope="graft">Graft</a></td><td>76</td><td>41</td><td>67</td><td>21</td><td>205</td></tr>
+      <tr class="total"><td>Total</td><td>96</td><td>51</td><td>105</td><td>22</td><td>274</td></tr>
+      <tr class="scope"><td><a data-scope="graft">Graft</a></td><td>77</td><td>42</td><td>68</td><td>21</td><td>208</td></tr>
       <tr class="scope"><td><a data-scope="tree-sitter">Bundled tree-sitter grammars</a></td><td>19</td><td>9</td><td>37</td><td>1</td><td>66</td></tr>
 <!-- counts:end -->
     </tbody>
@@ -150,6 +150,38 @@
 <!-- changes:start -->
 <div class="group" data-group="pending">
   <h2>Not yet bundled <small>goes into the next <code>npm run pack:bundle</code></small></h2>
+  <div class="scope" data-scope="graft">
+  <ul>
+  </ul>
+  </div>
+</div>
+
+<div class="group" data-group="bundle" data-date="2026-11-26" data-version="0.28.0.9">
+  <h2>2026-11-26 <small>kit 0.28.0.9, graft 0.28.0</small></h2>
+  <div class="scope" data-scope="graft">
+  <ul>
+  </ul>
+  </div>
+</div>
+
+<div class="group" data-group="bundle" data-date="2026-11-26" data-version="0.28.0.8">
+  <h2>2026-11-26 <small>kit 0.28.0.8, graft 0.28.0</small></h2>
+  <div class="scope" data-scope="graft">
+  <ul>
+  </ul>
+  </div>
+</div>
+
+<div class="group" data-group="bundle" data-date="2026-11-20" data-version="0.28.0.7">
+  <h2>2026-11-20 <small>kit 0.28.0.7, graft 0.28.0</small></h2>
+  <div class="scope" data-scope="graft">
+  <h3>Graft <small>graft's own code, commands, settings and packaging</small></h3>
+  <ul>
+    <li data-type="feature" data-area="savings"><span class="tag">Feature</span><span><span class="area">Savings &amp; pricing</span>Graft now recognises which AI model is running when you use GitHub Copilot through the standalone Copilot command-line tool, so the savings it reports for those sessions show a dollar price for that model, not just token counts.</span></li>
+    <li data-type="improvement" data-area="savings"><span class="tag">Improvement</span><span><span class="area">Savings &amp; pricing</span>When several Copilot chats or command-line sessions are open on the same project, graft uses the one that was active most recently. If they use different models and it can't tell which one made the request, it shows no price rather than a wrong one.</span></li>
+    <li data-type="fix" data-area="savings"><span class="tag">Bug fix</span><span><span class="area">Savings &amp; pricing</span>In VS Code, Copilot chats that run through the new Copilot command-line agent (VS Code 1.146 and later) were filed under "GitHub Copilot" with no price. Graft now reads the model those chats use and prices their savings.</span></li>
+  </ul>
+  </div>
   <div class="scope" data-scope="tree-sitter">
   <h3>Bundled tree-sitter grammars <small>the third-party grammars graft builds its parsers from</small></h3>
   <ul>

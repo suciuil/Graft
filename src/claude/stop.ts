@@ -26,6 +26,7 @@ import { hookCursorPath } from '../trace/state.js';
 import { trailHome } from '../notes/trail-home.js';
 import { keepsNotes } from '../notes/home.js';
 import { maybeSyncInBackground } from '../cloud/workspace-sync.js';
+import { readAutoDeep } from '../util/state.js';
 import { brand } from '../brand.js';
 import { NOTE_ASKS_PER_SESSION, noteAsk, noteSignals } from './note-signals.js';
 import type { HookOut } from '../skills/types.js';
@@ -189,6 +190,21 @@ function startSync(dir: string): void {
 }
 
 /**
+ * The auto-deep turn-end check (graph/auto-deep.ts), started detached. The
+ * module loads only when auto-deep is on, so a Stop with it off pays one small
+ * settings read. Never throws.
+ */
+async function kickAutoDeepAtTurnEnd(i: StopInput, dir: string): Promise<void> {
+  try {
+    if (detectHost(i).subagent || !readAutoDeep(dir)) return;
+    const { kickAutoDeep } = await import('../graph/auto-deep.js');
+    kickAutoDeep(dir);
+  } catch {
+    // The next query or turn end checks again.
+  }
+}
+
+/**
  * The Stop event, for every host that sends one: the turn-end bookkeeping, then the skills part's one answer.
  * `skills: false` for a caller whose payload is not a Stop's (`post-edit-sync` sends an edit's).
  */
@@ -199,6 +215,9 @@ export async function handleStopEvent(input: unknown, dir: string, opts: { skill
   // A learning committed this turn, and the turn's skill runs and searches, reach the team now, not next session.
   maybeSyncInBackground(dir);
   if (opts.skills === false) return;
+  // A real turn end (not an edit's payload, not a subagent's): with auto-deep on,
+  // the check that starts `graft build --deep` when the turn's changes made one due.
+  await kickAutoDeepAtTurnEnd(i, dir);
   let out: HookOut = {};
   try {
     out = await stopPart(i, dir);

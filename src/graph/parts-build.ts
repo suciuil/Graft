@@ -145,8 +145,10 @@ export async function buildAllParts(
       return;
     }
     const config = partConfig(rootConfig, part);
-    if (Object.keys(config).length > 0) patchBuildConfig(dir, config);
     try {
+      // Inside the try: a part whose settings file cannot be read fails alone, with
+      // the reason, instead of stopping every other part.
+      if (Object.keys(config).length > 0) patchBuildConfig(dir, config);
       await deps.buildPart(dir, part);
     } catch (err) {
       if (!(err instanceof GraphTooLargeError)) {

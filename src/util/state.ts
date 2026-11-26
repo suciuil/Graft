@@ -60,8 +60,63 @@ export function resolveContextDir(projectDir: string): string {
 export function cacheDir(projectDir: string): string { return join(resolveContextDir(projectDir), '.cache'); }
 function statsPath(d: string): string { return join(cacheDir(d), 'stats.json'); }
 
+/** `text` without a leading UTF-8 byte order mark, which Notepad and PowerShell 5's
+ * `Set-Content -Encoding UTF8` write and `JSON.parse` rejects. */
+export function stripBom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
 export function readJson<T>(p: string): T | null {
-  try { return JSON.parse(readFileSync(p, 'utf8')) as T; } catch { return null; }
+  try { return JSON.parse(stripBom(readFileSync(p, 'utf8'))) as T; } catch { return null; }
+}
+
+/**
+ * A settings file graft would rewrite exists but cannot be read: not valid JSON,
+ * not a JSON object, or not readable at all (locked, no permission, a folder).
+ * Thrown instead of writing, because writing would replace the file with only the
+ * one value being set and lose every other setting in it.
+ */
+export class UnreadableSettingsError extends Error {
+  constructor(readonly path: string, readonly reason: string) {
+    super(
+      `graft: ${path} cannot be read (${reason}), so it was not changed: writing it now would lose the other settings in it. ` +
+        'Fix the file (or delete it to start again with the defaults), then run the command again.',
+    );
+    this.name = 'UnreadableSettingsError';
+  }
+}
+
+/**
+ * The JSON object in settings file `p`, or null when there is no such file.
+ * Throws {@link UnreadableSettingsError} when the file exists but is not a JSON
+ * object. A leading byte order mark is ignored ({@link stripBom}).
+ */
+export function readSettingsJson<T extends object>(p: string): T | null {
+  let text: string;
+  try {
+    text = readFileSync(p, 'utf8');
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw new UnreadableSettingsError(p, (e as Error).message);
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(stripBom(text));
+  } catch (e) {
+    throw new UnreadableSettingsError(p, `not valid JSON: ${(e as Error).message}`);
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new UnreadableSettingsError(p, 'not a JSON object');
+  return value as T;
+}
+
+/** Why settings file `p` cannot be read, or null when it is absent or readable. */
+export function settingsFileProblem(p: string): string | null {
+  try {
+    readSettingsJson(p);
+    return null;
+  } catch (e) {
+    return e instanceof UnreadableSettingsError ? e.reason : (e as Error).message;
+  }
 }
 /**
  * Write JSON to `p` via a scratch file and a rename, so a concurrent reader sees
@@ -262,7 +317,9 @@ const BUILD_CONFIG_NOTE =
  * user set is spread in last and never rewritten.
  */
 function pendingBuildConfig(d: string): Record<string, unknown> | null {
-  const existing = readBuildConfig(d);
+  // Strict: an unreadable file must not be taken for a missing one and replaced
+  // with the defaults.
+  const existing = readSettingsJson<BuildConfig>(buildConfigPath(d));
   if (!existing) return { "//": BUILD_CONFIG_NOTE, ...DEFAULT_BUILD_CONFIG };
   const complete = Object.keys(DEFAULT_BUILD_CONFIG).every((k) => k in existing);
   if (complete && (existing as Record<string, unknown>)["//"] === BUILD_CONFIG_NOTE) return null;
@@ -278,6 +335,9 @@ function pendingBuildConfig(d: string): Record<string, unknown> | null {
  * spread in last and never rewritten. A stale `model` key left over from an
  * older graft is therefore preserved on disk but ignored by every code path —
  * harmless, and cheaper than rewriting a file the user owns.
+ *
+ * Throws {@link UnreadableSettingsError}, writing nothing, when the file exists
+ * but cannot be read.
  */
 export function ensureDefaultBuildConfig(d: string): string | null {
   const next = pendingBuildConfig(d);
@@ -294,7 +354,13 @@ export function ensureDefaultBuildConfig(d: string): string | null {
  * complete. Lets `--dry-run` report exactly what the real run would write
  * without duplicating the rule. */
 export function missingBuildConfigPath(d: string): string | null {
-  return pendingBuildConfig(d) ? buildConfigPath(d) : null;
+  try {
+    return pendingBuildConfig(d) ? buildConfigPath(d) : null;
+  } catch (e) {
+    // An unreadable file is left alone by the real run too.
+    if (e instanceof UnreadableSettingsError) return null;
+    throw e;
+  }
 }
 
 export function readBuildConfig(d: string): BuildConfig | null { return readJson<BuildConfig>(buildConfigPath(d)); }
@@ -306,9 +372,11 @@ export function writeBuildConfig(d: string, c: BuildConfig): void {
 }
 
 /** Merge explicit CLI choices into the existing local config, so updating one
- * persisted build option cannot erase another. */
+ * persisted build option cannot erase another. Throws
+ * {@link UnreadableSettingsError}, writing nothing, when the file exists but
+ * cannot be read: merging into "nothing" would erase every other option. */
 export function patchBuildConfig(d: string, patch: BuildConfig): void {
-  writeBuildConfig(d, { ...(readBuildConfig(d) ?? {}), ...patch });
+  writeBuildConfig(d, { ...(readSettingsJson<BuildConfig>(buildConfigPath(d)) ?? {}), ...patch });
 }
 
 /** The persisted `--include-dir` override for repo `d`, as a Set — `undefined`
@@ -413,9 +481,27 @@ export function readGlobalSettings(home?: string): GlobalSettings | null {
   return readJson<GlobalSettings>(globalSettingsPath(home));
 }
 
-/** Merge into the global settings; an `undefined` value clears that key. */
+/** Merge into the global settings; an `undefined` value clears that key. Throws
+ * {@link UnreadableSettingsError}, writing nothing, when the file exists but
+ * cannot be read. */
 export function patchGlobalSettings(patch: GlobalSettings, home?: string): void {
-  writeJsonAtomic(globalSettingsPath(home), { ...(readGlobalSettings(home) ?? {}), ...patch });
+  const path = globalSettingsPath(home);
+  writeJsonAtomic(path, { ...(readSettingsJson<GlobalSettings>(path) ?? {}), ...patch });
+}
+
+/**
+ * One warning line per settings file that applies to repo `d` (its own, then the
+ * global one) and exists but cannot be read. Its settings are then ignored, so
+ * what a command shows is the next level's value or the default: said, so that a
+ * value set earlier does not seem silently lost.
+ */
+export function settingsWarnings(d: string, home?: string): string[] {
+  const out: string[] = [];
+  for (const path of [buildConfigPath(d), globalSettingsPath(home)]) {
+    const problem = settingsFileProblem(path);
+    if (problem) out.push(`⚠ ${path} cannot be read (${problem}): the settings in it are ignored until it is fixed.`);
+  }
+  return out;
 }
 
 export type DeepStaleThresholdSource = 'repo' | 'global' | 'default';

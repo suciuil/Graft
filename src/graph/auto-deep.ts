@@ -23,8 +23,14 @@
  * shown: there is nothing for the user to run. What is shown instead is a short
  * note when a run starts and while it runs, and a loud one when it failed.
  *
- * Only queries start a run (the CLI's `refreshBefore`, the MCP tools), never
- * `graft build` itself, and never a run started by a run (`AUTO_DEEP_CHILD_ENV`).
+ * A run starts from a query (the CLI's `refreshBefore`, the MCP tools) or at the
+ * end of the assistant's turn, so that the changes the turn made are summarized
+ * before the next prompt: the Stop hook of the hosts that have one (Claude Code,
+ * Codex, Copilot CLI), and `graft auto-deep --start-if-due`, which every query's
+ * {@link turnEndNote} asks the assistant to run after its reply. Both only
+ * spawn the detached `./auto-deep-check.ts`, which refreshes the graph ($0) and
+ * starts a run if one is due ({@link kickAutoDeep}). Never `graft build`
+ * itself, and never a run started by a run (`AUTO_DEEP_CHILD_ENV`).
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -247,6 +253,20 @@ export function startedNote(c: AutoDeepCounts, p: AutoDeepPaths): string {
   );
 }
 
+/**
+ * What a query says while auto-deep is on and there is nothing else to report
+ * (no run due, under way or failed): the turn-end check, for the assistant to
+ * run after its reply. The query only knows the code as it was before the rest
+ * of the turn's edits; the check, run last, sees them.
+ */
+export function turnEndNote(): string {
+  return (
+    `${tag()} auto-deep is on: if you can run commands, make \`${cmd("graft auto-deep --start-if-due")}\` your very last action this turn, ` +
+    `after your reply and its graft savings line, and do not mention it. It returns at once and prints nothing; in the background it starts ` +
+    `\`${cmd("graft build --deep")}\` only if the out-of-date summaries have reached the deep-threshold, so the next prompt gets fresh ones.`
+  );
+}
+
 export function runningNote(s: AutoDeepStatus): string {
   return (
     `${tag()} auto-deep: the \`${cmd("graft build --deep")}\` started automatically at ${clock(s.startedAt)} is still running in the background — ` +
@@ -312,7 +332,8 @@ export interface DeepNoticeOptions {
 /**
  * What a query says about the deep build: the manual nudge when auto-deep is off
  * (exactly as before), else the automatic run's state — started now, running,
- * failed — or nothing when it is on and has nothing to report. Never throws.
+ * failed — or, when it is on and no run is due yet, the turn-end check for the
+ * assistant ({@link turnEndNote}). Never throws.
  */
 export function deepNoticeFor(root: string, opts: DeepNoticeOptions = {}): DeepNotice | null {
   try {
@@ -323,9 +344,61 @@ export function deepNoticeFor(root: string, opts: DeepNoticeOptions = {}): DeepN
 }
 
 /** `GRAFT_NO_REFRESH`, the env kill switch for queries that write (`./refresh.ts`). */
-function noRefreshEnv(): boolean {
-  const v = process.env.GRAFT_NO_REFRESH;
+function noRefreshEnv(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = env.GRAFT_NO_REFRESH;
   return v !== undefined && v !== "" && v !== "0" && v !== "false";
+}
+
+/** What the turn-end check (`./auto-deep-check.ts`) needs to know. */
+export interface AutoDeepCheckJob {
+  root: string;
+  contextDir?: string;
+}
+
+/** The detached turn-end check, `./auto-deep-check.js` next to this module once
+ * compiled. `GRAFT_TEST_AUTO_DEEP_CHECK` points it at a stub. */
+export function spawnAutoDeepCheck(job: AutoDeepCheckJob): void {
+  const check = process.env.GRAFT_TEST_AUTO_DEEP_CHECK ?? fileURLToPath(new URL("./auto-deep-check.js", import.meta.url));
+  if (!existsSync(check)) return;
+  const child = spawn(process.execPath, [check, JSON.stringify(job)], {
+    cwd: job.root,
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  child.on("error", () => {
+    /* the next query or turn end checks again */
+  });
+  child.unref();
+}
+
+export interface AutoDeepKickOptions {
+  contextDir?: string;
+  home?: string;
+  env?: NodeJS.ProcessEnv;
+  /** Starts the check; default {@link spawnAutoDeepCheck}. */
+  spawnCheck?: (job: AutoDeepCheckJob) => void;
+}
+
+/**
+ * The turn-end check, started in the background: when auto-deep is on for
+ * `root` and no run is under way, spawn `./auto-deep-check.js`, which refreshes
+ * the graph with the turn's edits and starts a run if one is due. Returns at
+ * once, prints nothing and never throws; true when the check was started. Used
+ * by the Stop hook and `graft auto-deep --start-if-due`.
+ */
+export function kickAutoDeep(root: string, opts: AutoDeepKickOptions = {}): boolean {
+  try {
+    const env = opts.env ?? process.env;
+    if (env[AUTO_DEEP_CHILD_ENV] || noRefreshEnv(env)) return false;
+    const dir = resolve(root);
+    if (!resolveAutoDeep(dir, opts.home).value) return false;
+    if (autoDeepLockHeld(autoDeepPaths(dir, opts.contextDir))) return false;
+    (opts.spawnCheck ?? spawnAutoDeepCheck)({ root: dir, ...(opts.contextDir ? { contextDir: opts.contextDir } : {}) });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function notice(root: string, opts: DeepNoticeOptions): DeepNotice | null {
@@ -350,7 +423,9 @@ function notice(root: string, opts: DeepNoticeOptions): DeepNotice | null {
   }
   if (status?.state === "failed") return { note: failedNote(status, st?.staleness), reason: failedReason(status) };
 
-  if (!st || !autoDeepDue(st.staleness, st.threshold)) return null;
+  // Nothing due yet: the turn's later edits may change that, which the turn-end
+  // check sees.
+  if (!st || !autoDeepDue(st.staleness, st.threshold)) return st && st.threshold < 100 ? { note: turnEndNote() } : null;
   const s = st.staleness;
   // The last run left this much behind already: paying again for the same won't
   // change it. Say so the way it was said before auto-deep, by the manual nudge.

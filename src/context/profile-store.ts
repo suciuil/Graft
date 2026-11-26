@@ -82,9 +82,14 @@ export function profileStoreSetting(
 export function settingsProfileStore(home: string = homedir()): string | false | undefined {
   let settings: { profileStore?: unknown } | null = null;
   try {
-    settings = JSON.parse(readFileSync(join(home, ".graft", "settings.json"), "utf8"));
+    // Without a leading byte order mark (Notepad, PowerShell 5): JSON.parse rejects
+    // one, and the store would then silently move back to its default folder,
+    // where none of the repos' maps and settings are.
+    const text = readFileSync(join(home, ".graft", "settings.json"), "utf8");
+    settings = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
   } catch {
-    // no settings file, or an unreadable one: the default applies
+    // no settings file, or an unreadable one: the default applies (commands that
+    // show settings warn about an unreadable one, util/state.ts settingsWarnings)
   }
   return readSwitch(settings?.profileStore, home);
 }

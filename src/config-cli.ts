@@ -20,6 +20,7 @@ import {
   readBuildConfig,
   resolveAutoDeep,
   resolveDeepStaleThreshold,
+  settingsWarnings,
 } from "./util/state.js";
 
 export type DirListKey = "excludeDirs" | "includeDirs" | "indexTextDirs";
@@ -190,6 +191,8 @@ export function formatConfigList(repo: string, home?: string): string {
   const path = buildConfigPath(repo);
   const lines: string[] = [];
   lines.push(existsSync(path) ? `settings in ${path}` : `no ${path} yet — every setting is at its default`);
+  // An unreadable file reads as empty below: said, so its settings do not seem lost.
+  lines.push(...settingsWarnings(repo, home));
   lines.push("");
 
   const dirList = (key: ListKey, cmdName: string, meaning: string, detail: (e: string) => string | null) => {

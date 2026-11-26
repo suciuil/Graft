@@ -345,12 +345,14 @@ export const GRAFT_HELP: Record<string, CommandHelp> = {
     description:
       "Show or set whether `graft build --deep` runs by itself. On, a graft query that finds the share of out-of-date " +
       "summaries at or above the deep-threshold (`graft deep-threshold`) starts a deep build in the background, and the " +
-      "\"run graft build --deep\" recommendation is no longer shown. Every run is an LLM pass that spends AI tokens without " +
+      "\"run graft build --deep\" recommendation is no longer shown. The same check runs silently at the end of each AI " +
+      "assistant turn (the assistant runs `graft auto-deep --start-if-due` last, and hosts with a turn-end hook run it " +
+      "from there), so the next prompt finds fresh summaries. Every run is an LLM pass that spends AI tokens without " +
       "asking, so turning it on prints a cost warning and asks to confirm (--yes confirms without a terminal). One run at a " +
       "time; a failed run is reported on every query and not retried until a manual `graft build --deep` succeeds or " +
       "auto-deep is turned on again. Per repo, or for every repo with --global. Default off. With no state, shows the " +
       "setting and how the last automatic run went.",
-    examples: ["graft auto-deep", "graft auto-deep on", "graft auto-deep off", "graft auto-deep on --global --yes"],
+    examples: ["graft auto-deep", "graft auto-deep on", "graft auto-deep off", "graft auto-deep on --global --yes", "graft auto-deep --start-if-due"],
     globals: ["dir"],
   },
   effort: {
@@ -785,6 +787,7 @@ export const COMMON_COMMANDS: [string, string][] = [
   ["build", "build or update the graph; --deep adds LLM summaries"],
   ["parts", "list the parts a big repo is built in, to name in prompts"],
   ["deep-threshold", "show or set when `build --deep` is recommended"],
+  ["auto-deep", "show or set whether `build --deep` runs by itself"],
   ["staleness", "show how out of date the summaries are"],
   ["config", "show or change this repo's settings"],
   ["savings", "show the tokens (and dollars) graft saved"],

@@ -1,8 +1,8 @@
 {
   "$comment": "Last offline kit written by npm run pack:bundle; the next kit's build number continues from it. Commit this file. See scripts/kit-build.mjs.",
-  "version": "0.28.0",
-  "build": 6,
-  "kit": "graft-0.28.0.6-win-x64.zip",
+  "build": 7,
   "date": "2026-11-20",
-  "sha256": "f16f80aacc681645df3467b372e78a299f17bfdfcf6de27f4c007c1854f926dd"
+  "kit": "graft-0.28.0.7-win-x64.zip",
+  "sha256": "a5fc644de4964ab2a6b580dd5f750242cd272251e64113b01a63e6137f68b7cb",
+  "version": "0.28.0"
 }

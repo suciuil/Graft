@@ -19,9 +19,13 @@ import {
   clearAutoDeepFailure,
   deepNoticeFor,
   failureSummary,
+  kickAutoDeep,
   readAutoDeepStatus,
   releaseAutoDeepLock,
+  turnEndNote,
   writeAutoDeepStatus,
+  AUTO_DEEP_CHILD_ENV,
+  type AutoDeepCheckJob,
   type AutoDeepJob,
 } from "../src/graph/auto-deep.js";
 import { deepDueFor } from "../src/graph/refresh.js";
@@ -364,4 +368,90 @@ test("a CLI query with auto-deep on starts the runner instead of printing the re
   while (!existsSync(marker) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
   assert.ok(existsSync(marker), "the detached runner ran");
   assert.equal(JSON.parse(readFileSync(marker, "utf8")).root, resolve(d));
+});
+
+test("the turn-end note asks for the silent check after the reply", () => {
+  const note = turnEndNote();
+  assert.match(note, /auto-deep is on/);
+  assert.match(note, /`graft auto-deep --start-if-due` your very last action this turn, after your reply and its graft savings line, and do not mention it/);
+  assert.match(note, /only if the out-of-date summaries have reached the deep-threshold/);
+});
+
+test("kickAutoDeep: starts the check only with auto-deep on, no run under way, and no kill switch", async () => {
+  const { d, home } = await builtRepo();
+  const jobs: AutoDeepCheckJob[] = [];
+  const spawnCheck = (j: AutoDeepCheckJob) => void jobs.push(j);
+  const env = {} as NodeJS.ProcessEnv;
+
+  assert.equal(kickAutoDeep(d, { home, env, spawnCheck }), false, "off: nothing");
+  assert.equal(jobs.length, 0);
+
+  patchBuildConfig(d, { autoDeep: true });
+  assert.equal(kickAutoDeep(d, { home, env, spawnCheck }), true);
+  assert.deepEqual(jobs, [{ root: resolve(d) }]);
+
+  assert.equal(kickAutoDeep(d, { home, env: { [AUTO_DEEP_CHILD_ENV]: "1" }, spawnCheck }), false, "never from a run");
+  assert.equal(kickAutoDeep(d, { home, env: { GRAFT_NO_REFRESH: "1" }, spawnCheck }), false, "the kill switch");
+
+  const p = autoDeepPaths(d);
+  assert.ok(acquireAutoDeepLock(p));
+  assert.equal(kickAutoDeep(d, { home, env, spawnCheck }), false, "a run is under way");
+  releaseAutoDeepLock(p);
+  assert.equal(jobs.length, 1);
+
+  assert.equal(kickAutoDeep(d, { home, env, spawnCheck: () => { throw new Error("boom"); } }), false, "never throws");
+});
+
+test("the turn-end check refreshes the graph and starts the due run", async () => {
+  const { d, home } = await builtRepo();
+  patchBuildConfig(d, { autoDeep: true });
+  const marker = join(d, "runner-started.json");
+  const stub = join(d, "runner-stub.mjs");
+  writeFileSync(
+    stub,
+    "import { writeFileSync, rmSync } from 'node:fs';\n" +
+      "const job = JSON.parse(process.argv[2]);\n" +
+      `writeFileSync(${JSON.stringify(marker)}, JSON.stringify(job));\n` +
+      "rmSync(job.paths.lock, { force: true });\n",
+  );
+  // An edit after the last query: the check counts it.
+  writeFileSync(join(d, "src", "more.ts"), "export function sub(a: number, b: number): number {\n  return a - b;\n}\n");
+  const run = spawnSync(process.execPath, ["--import", "tsx", "src/graph/auto-deep-check.ts", JSON.stringify({ root: d })], {
+    encoding: "utf8",
+    timeout: 240_000,
+    env: { ...process.env, HOME: home, USERPROFILE: home, GRAFT_TEST_AUTO_DEEP_RUN: stub },
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, "", "prints nothing");
+  const deadline = Date.now() + 15_000;
+  while (!existsSync(marker) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(existsSync(marker), "the detached runner ran");
+  assert.equal(JSON.parse(readFileSync(marker, "utf8")).root, resolve(d));
+  assert.equal(readAutoDeepStatus(autoDeepPaths(d))?.state, "running", "recorded as a query would");
+});
+
+test("graft auto-deep --start-if-due prints nothing and starts the check only when on", async () => {
+  const { d, home } = await builtRepo();
+  const marker = join(d, "check-started.json");
+  const stub = join(d, "check-stub.mjs");
+  writeFileSync(stub, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker)}, process.argv[2]);\n`);
+  const env = { GRAFT_TEST_AUTO_DEEP_CHECK: stub };
+
+  const off = runCli(["auto-deep", "--start-if-due", d], { home, env });
+  assert.equal(off.status, 0, off.describe());
+  assert.equal(off.stdout + off.stderr, "");
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(existsSync(marker), false, "off: no check");
+
+  patchBuildConfig(d, { autoDeep: true });
+  const on = runCli(["auto-deep", "--start-if-due", d], { home, env });
+  assert.equal(on.status, 0, on.describe());
+  assert.equal(on.stdout + on.stderr, "", "silent");
+  const deadline = Date.now() + 15_000;
+  while (!existsSync(marker) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(JSON.parse(readFileSync(marker, "utf8")).root, resolve(d));
+
+  const bad = runCli(["auto-deep", "on", "--start-if-due", d], { home, env });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /--start-if-due takes no on\/off/);
 });
