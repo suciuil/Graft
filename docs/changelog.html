@@ -86,12 +86,12 @@
 
 <div class="stats">
 <!-- stats:start -->
-  <div class="stat feature"><b>96</b><span>New features</span></div>
-  <div class="stat improvement"><b>105</b><span>Improvements</span></div>
-  <div class="stat fix"><b>51</b><span>Bug fixes</span></div>
+  <div class="stat feature"><b>98</b><span>New features</span></div>
+  <div class="stat improvement"><b>107</b><span>Improvements</span></div>
+  <div class="stat fix"><b>54</b><span>Bug fixes</span></div>
   <div class="stat change"><b>22</b><span>Change requests</span></div>
-  <div class="stat"><b>274</b><span>Items in total</span></div>
-  <div class="stat scope"><b>208</b><span>Graft itself</span></div>
+  <div class="stat"><b>281</b><span>Items in total</span></div>
+  <div class="stat scope"><b>215</b><span>Graft itself</span></div>
   <div class="stat scope"><b>66</b><span>Tree-sitter grammars</span></div>
 <!-- stats:end -->
 </div>
@@ -105,14 +105,14 @@
       <tr><td><a data-area="lang">Languages &amp; parsing</a></td><td>44</td><td>14</td><td>40</td><td>2</td><td>100</td></tr>
       <tr class="sub"><td><a data-area="lang" data-scope="graft">of which Graft</a></td><td>25</td><td>5</td><td>3</td><td>1</td><td>34</td></tr>
       <tr class="sub"><td><a data-area="lang" data-scope="tree-sitter">of which Bundled tree-sitter grammars</a></td><td>19</td><td>9</td><td>37</td><td>1</td><td>66</td></tr>
-      <tr><td><a data-area="llm">LLM providers &amp; deep build</a></td><td>11</td><td>7</td><td>19</td><td>5</td><td>42</td></tr>
-      <tr><td><a data-area="savings">Savings, pricing &amp; model detection</a></td><td>13</td><td>14</td><td>20</td><td>3</td><td>50</td></tr>
+      <tr><td><a data-area="llm">LLM providers &amp; deep build</a></td><td>13</td><td>7</td><td>20</td><td>5</td><td>45</td></tr>
+      <tr><td><a data-area="savings">Savings, pricing &amp; model detection</a></td><td>13</td><td>14</td><td>21</td><td>3</td><td>51</td></tr>
       <tr><td><a data-area="agents">Agent integrations</a></td><td>2</td><td>6</td><td>6</td><td>2</td><td>16</td></tr>
-      <tr><td><a data-area="cli">CLI &amp; configuration</a></td><td>18</td><td>8</td><td>12</td><td>1</td><td>39</td></tr>
+      <tr><td><a data-area="cli">CLI &amp; configuration</a></td><td>18</td><td>11</td><td>12</td><td>1</td><td>42</td></tr>
       <tr><td><a data-area="privacy">Privacy / no-cloud</a></td><td>0</td><td>0</td><td>3</td><td>5</td><td>8</td></tr>
       <tr><td><a data-area="packaging">Packaging, installer, updates &amp; CI</a></td><td>12</td><td>2</td><td>8</td><td>6</td><td>28</td></tr>
-      <tr class="total"><td>Total</td><td>96</td><td>51</td><td>105</td><td>22</td><td>274</td></tr>
-      <tr class="scope"><td><a data-scope="graft">Graft</a></td><td>77</td><td>42</td><td>68</td><td>21</td><td>208</td></tr>
+      <tr class="total"><td>Total</td><td>98</td><td>54</td><td>107</td><td>22</td><td>281</td></tr>
+      <tr class="scope"><td><a data-scope="graft">Graft</a></td><td>79</td><td>45</td><td>70</td><td>21</td><td>215</td></tr>
       <tr class="scope"><td><a data-scope="tree-sitter">Bundled tree-sitter grammars</a></td><td>19</td><td>9</td><td>37</td><td>1</td><td>66</td></tr>
 <!-- counts:end -->
     </tbody>
@@ -151,34 +151,17 @@
 <div class="group" data-group="pending">
   <h2>Not yet bundled <small>goes into the next <code>npm run pack:bundle</code></small></h2>
   <div class="scope" data-scope="graft">
-  <ul>
-  </ul>
-  </div>
-</div>
-
-<div class="group" data-group="bundle" data-date="2026-11-26" data-version="0.28.0.9">
-  <h2>2026-11-26 <small>kit 0.28.0.9, graft 0.28.0</small></h2>
-  <div class="scope" data-scope="graft">
-  <ul>
-  </ul>
-  </div>
-</div>
-
-<div class="group" data-group="bundle" data-date="2026-11-26" data-version="0.28.0.8">
-  <h2>2026-11-26 <small>kit 0.28.0.8, graft 0.28.0</small></h2>
-  <div class="scope" data-scope="graft">
-  <ul>
-  </ul>
-  </div>
-</div>
-
-<div class="group" data-group="bundle" data-date="2026-11-20" data-version="0.28.0.7">
-  <h2>2026-11-20 <small>kit 0.28.0.7, graft 0.28.0</small></h2>
-  <div class="scope" data-scope="graft">
   <h3>Graft <small>graft's own code, commands, settings and packaging</small></h3>
   <ul>
+    <li data-type="feature" data-area="llm"><span class="tag">Feature</span><span><span class="area">LLM &amp; deep build</span>With automatic deep builds turned on, the check now also runs quietly at the end of each AI assistant turn, so the next prompt already has up-to-date summaries.</span></li>
+    <li data-type="feature" data-area="llm"><span class="tag">Feature</span><span><span class="area">LLM &amp; deep build</span>A new "start if due" option on the automatic deep build command lets AI assistants and turn-end hooks run that check.</span></li>
     <li data-type="feature" data-area="savings"><span class="tag">Feature</span><span><span class="area">Savings &amp; pricing</span>Graft now recognises which AI model is running when you use GitHub Copilot through the standalone Copilot command-line tool, so the savings it reports for those sessions show a dollar price for that model, not just token counts.</span></li>
+    <li data-type="improvement" data-area="savings"><span class="tag">Improvement</span><span><span class="area">Savings &amp; pricing</span>The help, the cost warning shown when turning automatic deep builds on, and the setup messages now say that the end of an assistant turn can start a run. The setting also appears in the list of common commands.</span></li>
+    <li data-type="improvement" data-area="llm"><span class="tag">Improvement</span><span><span class="area">LLM &amp; deep build</span>When a settings file cannot be read, the settings list, threshold, automatic deep build and staleness commands warn about it instead of quietly falling back to the defaults.</span></li>
     <li data-type="improvement" data-area="savings"><span class="tag">Improvement</span><span><span class="area">Savings &amp; pricing</span>When several Copilot chats or command-line sessions are open on the same project, graft uses the one that was active most recently. If they use different models and it can't tell which one made the request, it shows no price rather than a wrong one.</span></li>
+    <li data-type="fix" data-area="cli"><span class="tag">Bug fix</span><span><span class="area">CLI &amp; configuration</span>A settings file saved with a byte order mark (for example by Notepad or PowerShell 5) is now read correctly instead of being ignored, which could move the stored data back to its default folder.</span></li>
+    <li data-type="fix" data-area="cli"><span class="tag">Bug fix</span><span><span class="area">CLI &amp; configuration</span>A damaged or unreadable settings file is no longer overwritten when you change a setting, which used to lose every other setting in it. Setup now leaves such a file as it is and says how to fix it.</span></li>
+    <li data-type="fix" data-area="cli"><span class="tag">Bug fix</span><span><span class="area">CLI &amp; configuration</span>When building a large repository in parts, one part with an unreadable settings file now fails on its own and shows the reason, instead of stopping all the other parts.</span></li>
     <li data-type="fix" data-area="savings"><span class="tag">Bug fix</span><span><span class="area">Savings &amp; pricing</span>In VS Code, Copilot chats that run through the new Copilot command-line agent (VS Code 1.146 and later) were filed under "GitHub Copilot" with no price. Graft now reads the model those chats use and prices their savings.</span></li>
   </ul>
   </div>
@@ -187,6 +170,14 @@
   <ul>
     <li data-type="feature" data-types="feature improvement fix" data-area="lang"><span class="tag">Feature</span><span><span class="area">Languages</span>The CSS-in-JS grammar has been updated. <details class="more"><summary>details: 4 changes</summary><ul class="details"><li data-type="feature"><span class="tag">Feature</span><span>CSS that sits inside an HTML style block now parses cleanly. The opening and closing style tags and the HTML comment markers around the CSS are recognised instead of being reported as errors.</span></li><li data-type="feature"><span class="tag">Feature</span><span>At-rules can now take keywords with colon-separated prefixes, such as Tailwind-style "@apply hover:underline focus:outline-none". Several of these can be listed with commas.</span></li><li data-type="improvement"><span class="tag">Improvement</span><span>The ready-made Windows build has been rebuilt so it includes all of the changes above.</span></li><li data-type="fix"><span class="tag">Bug fix</span><span>Property values written with CSS escape sequences, such as icon-font codes like "content: \f101" or escaped font names, are now accepted as normal values instead of causing errors.</span></li></ul></details></span></li>
     <li data-type="feature" data-types="feature improvement fix" data-area="lang"><span class="tag">Feature</span><span><span class="area">Languages</span>The Groovy grammar has been updated. <details class="more"><summary>details: 10 changes</summary><ul class="details"><li data-type="feature"><span class="tag">Feature</span><span>Body-less methods are now recognized when they have only modifiers and no return type (such as abstract methods), or when they return an all-capitals type in an interface</span></li><li data-type="feature"><span class="tag">Feature</span><span>Chained assignments such as "a = b = c" are supported, and a lambda with typed parameters can now be assigned to a property</span></li><li data-type="feature"><span class="tag">Feature</span><span>Resources in a try-with-resources block can now be separated by line breaks as well as semicolons</span></li><li data-type="feature"><span class="tag">Feature</span><span>Annotated declarations without a type (for example "@Field x = 1") are now supported</span></li><li data-type="feature"><span class="tag">Feature</span><span>Generic types such as "List&lt;Path&gt;" can be passed as call arguments, while ordinary comparisons keep their meaning</span></li><li data-type="improvement"><span class="tag">Improvement</span><span>The prebuilt Windows parser was rebuilt with these changes, and new regression tests cover each of them</span></li><li data-type="fix"><span class="tag">Bug fix</span><span>Constructors are no longer mistaken for method calls when a parameter type is written in all capitals (for example "URL url") or has a default value</span></li><li data-type="fix"><span class="tag">Bug fix</span><span>A line that starts with an opening parenthesis now begins a new statement, so a multiple assignment right after a variable declaration parses correctly</span></li><li data-type="fix"><span class="tag">Bug fix</span><span>Empty placeholders "${}" inside strings no longer cause parse errors</span></li><li data-type="fix"><span class="tag">Bug fix</span><span>The underscore now works as a normal name (closure parameters, calls on it), the Jenkins "@Library(...) _" form still works, and syntax highlighting was updated to match</span></li></ul></details></span></li>
+  </ul>
+  </div>
+</div>
+
+<div class="group" data-group="bundle" data-date="2026-11-20" data-version="0.28.0.7">
+  <h2>2026-11-20 <small>kit 0.28.0.7, graft 0.28.0</small></h2>
+  <div class="scope" data-scope="graft">
+  <ul>
   </ul>
   </div>
 </div>
