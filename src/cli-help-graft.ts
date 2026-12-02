@@ -346,7 +346,7 @@ export const GRAFT_HELP: Record<string, CommandHelp> = {
       "Show or set whether `graft build --deep` runs by itself. On, a graft query that finds the share of out-of-date " +
       "summaries at or above the deep-threshold (`graft deep-threshold`) starts a deep build in the background, and the " +
       "\"run graft build --deep\" recommendation is no longer shown. The same check runs silently at the end of each AI " +
-      "assistant turn (the assistant runs `graft auto-deep --start-if-due` last, and hosts with a turn-end hook run it " +
+      "assistant turn (the assistant runs `graft auto-deep --start-if-due` as its last tool call, and hosts with a turn-end hook run it " +
       "from there), so the next prompt finds fresh summaries. Every run is an LLM pass that spends AI tokens without " +
       "asking, so turning it on prints a cost warning and asks to confirm (--yes confirms without a terminal). One run at a " +
       "time; a failed run is reported on every query and not retried until a manual `graft build --deep` succeeds or " +

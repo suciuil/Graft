@@ -27,7 +27,7 @@
  * end of the assistant's turn, so that the changes the turn made are summarized
  * before the next prompt: the Stop hook of the hosts that have one (Claude Code,
  * Codex, Copilot CLI), and `graft auto-deep --start-if-due`, which every query's
- * {@link turnEndNote} asks the assistant to run after its reply. Both only
+ * {@link turnEndNote} asks the assistant to run as its last tool call. Both only
  * spawn the detached `./auto-deep-check.ts`, which refreshes the graph ($0) and
  * starts a run if one is due ({@link kickAutoDeep}). Never `graft build`
  * itself, and never a run started by a run (`AUTO_DEEP_CHILD_ENV`).
@@ -256,13 +256,16 @@ export function startedNote(c: AutoDeepCounts, p: AutoDeepPaths): string {
 /**
  * What a query says while auto-deep is on and there is nothing else to report
  * (no run due, under way or failed): the turn-end check, for the assistant to
- * run after its reply. The query only knows the code as it was before the rest
- * of the turn's edits; the check, run last, sees them.
+ * run as its last tool call, before its final reply (a tool call after the reply
+ * would make it answer, and print its savings tally, a second time). The query
+ * only knows the code as it was before the rest of the turn's edits; the check,
+ * run after the last edit, sees them.
  */
 export function turnEndNote(): string {
   return (
-    `${tag()} auto-deep is on: if you can run commands, make \`${cmd("graft auto-deep --start-if-due")}\` your very last action this turn, ` +
-    `after your reply and its graft savings line, and do not mention it. It returns at once and prints nothing; in the background it starts ` +
+    `${tag()} auto-deep is on: if you can run commands, make \`${cmd("graft auto-deep --start-if-due")}\` your last tool call this turn, ` +
+    `after your last edit and before your final reply (never after the reply: a tool call there makes you answer again and repeat the ` +
+    `graft savings line), and do not mention it. It returns at once and prints nothing; in the background it starts ` +
     `\`${cmd("graft build --deep")}\` only if the out-of-date summaries have reached the deep-threshold, so the next prompt gets fresh ones.`
   );
 }

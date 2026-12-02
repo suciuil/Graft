@@ -162,9 +162,11 @@ build --deep` yourself unless asked: it is an LLM pass that needs an API key
 and costs tokens.
 When the user turned auto-deep on (`graft auto-deep on`), graft outputs carry
 an "auto-deep is on" line asking you to run `graft auto-deep --start-if-due`.
-Do that as your very last action of the turn, after your reply and its tally,
-and do not mention it: it returns at once, prints nothing, and starts the deep
-build in the background only when it is due, as the user asked.
+Make it your last tool call of the turn, after your last edit and before you
+write your final reply, and do not mention it: it returns at once, prints
+nothing, and starts the deep build in the background only when it is due, as
+the user asked. Never run it after your reply: a tool call there makes you
+answer again, and the savings tally would be printed twice.
 When a saving could not be priced because graft knows no price for the model,
 the tally also gets a "⚠️ Run the 'graft prices update' command — recommended (…)" line. Keep it
 under the tally too; do not run `graft prices update` yourself unless asked.

@@ -370,10 +370,14 @@ test("a CLI query with auto-deep on starts the runner instead of printing the re
   assert.equal(JSON.parse(readFileSync(marker, "utf8")).root, resolve(d));
 });
 
-test("the turn-end note asks for the silent check after the reply", () => {
+test("the turn-end note asks for the silent check as the last tool call, before the reply", () => {
   const note = turnEndNote();
   assert.match(note, /auto-deep is on/);
-  assert.match(note, /`graft auto-deep --start-if-due` your very last action this turn, after your reply and its graft savings line, and do not mention it/);
+  assert.match(note, /`graft auto-deep --start-if-due` your last tool call this turn, after your last edit and before your final reply/);
+  // After the reply, the call would make the assistant answer again and repeat its savings tally.
+  assert.match(note, /never after the reply/);
+  assert.doesNotMatch(note, /after your reply/);
+  assert.match(note, /do not mention it/);
   assert.match(note, /only if the out-of-date summaries have reached the deep-threshold/);
 });
 

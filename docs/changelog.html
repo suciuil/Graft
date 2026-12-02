@@ -87,11 +87,11 @@
 <div class="stats">
 <!-- stats:start -->
   <div class="stat feature"><b>98</b><span>New features</span></div>
-  <div class="stat improvement"><b>107</b><span>Improvements</span></div>
+  <div class="stat improvement"><b>108</b><span>Improvements</span></div>
   <div class="stat fix"><b>54</b><span>Bug fixes</span></div>
   <div class="stat change"><b>22</b><span>Change requests</span></div>
-  <div class="stat"><b>281</b><span>Items in total</span></div>
-  <div class="stat scope"><b>215</b><span>Graft itself</span></div>
+  <div class="stat"><b>282</b><span>Items in total</span></div>
+  <div class="stat scope"><b>216</b><span>Graft itself</span></div>
   <div class="stat scope"><b>66</b><span>Tree-sitter grammars</span></div>
 <!-- stats:end -->
 </div>
@@ -108,11 +108,11 @@
       <tr><td><a data-area="llm">LLM providers &amp; deep build</a></td><td>13</td><td>7</td><td>20</td><td>5</td><td>45</td></tr>
       <tr><td><a data-area="savings">Savings, pricing &amp; model detection</a></td><td>13</td><td>14</td><td>21</td><td>3</td><td>51</td></tr>
       <tr><td><a data-area="agents">Agent integrations</a></td><td>2</td><td>6</td><td>6</td><td>2</td><td>16</td></tr>
-      <tr><td><a data-area="cli">CLI &amp; configuration</a></td><td>18</td><td>11</td><td>12</td><td>1</td><td>42</td></tr>
+      <tr><td><a data-area="cli">CLI &amp; configuration</a></td><td>18</td><td>11</td><td>13</td><td>1</td><td>43</td></tr>
       <tr><td><a data-area="privacy">Privacy / no-cloud</a></td><td>0</td><td>0</td><td>3</td><td>5</td><td>8</td></tr>
       <tr><td><a data-area="packaging">Packaging, installer, updates &amp; CI</a></td><td>12</td><td>2</td><td>8</td><td>6</td><td>28</td></tr>
-      <tr class="total"><td>Total</td><td>98</td><td>54</td><td>107</td><td>22</td><td>281</td></tr>
-      <tr class="scope"><td><a data-scope="graft">Graft</a></td><td>79</td><td>45</td><td>70</td><td>21</td><td>215</td></tr>
+      <tr class="total"><td>Total</td><td>98</td><td>54</td><td>108</td><td>22</td><td>282</td></tr>
+      <tr class="scope"><td><a data-scope="graft">Graft</a></td><td>79</td><td>45</td><td>71</td><td>21</td><td>216</td></tr>
       <tr class="scope"><td><a data-scope="tree-sitter">Bundled tree-sitter grammars</a></td><td>19</td><td>9</td><td>37</td><td>1</td><td>66</td></tr>
 <!-- counts:end -->
     </tbody>
@@ -150,6 +150,12 @@
 <!-- changes:start -->
 <div class="group" data-group="pending">
   <h2>Not yet bundled <small>goes into the next <code>npm run pack:bundle</code></small></h2>
+  <div class="scope" data-scope="graft">
+  <h3>Graft <small>graft's own code, commands, settings and packaging</small></h3>
+  <ul>
+    <li data-type="improvement" data-area="cli"><span class="tag">Improvement</span><span><span class="area">CLI &amp; configuration</span>The pack now updates the changelog and publishes the new package together with the changelog in all situations</span></li>
+  </ul>
+  </div>
   <div class="scope" data-scope="tree-sitter">
   <h3>Bundled tree-sitter grammars <small>the third-party grammars graft builds its parsers from</small></h3>
   <ul>
